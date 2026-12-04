@@ -9,6 +9,8 @@ PORT_UJI="${PORT_UJI:-18080}"
 NAMA_UJI="sentra-ci-$$"
 RINGKASAN=()
 
+# hapus container uji setiap kali script selesai, berhasil atau gagal
+
 bersihkan() { docker rm -f "$NAMA_UJI" >/dev/null 2>&1 || true; }
 trap bersihkan EXIT
 
@@ -16,7 +18,8 @@ laporan() {
     printf '\n===== RINGKASAN PIPELINE (%s:%s) =====\n' "$IMAGE" "$TAG"
     printf '%s\n' "${RINGKASAN[@]}"
 }
-
+# tiap perintah diberi "|| return 1" karena set -e tidak aktif untuk function yang dipanggil di 
+#dalam if
 lint_code() {
     local skrip=(./*.sh)
     if [[ -d hooks ]]; then skrip+=(hooks/*); fi
@@ -48,7 +51,7 @@ smoke_test() {
     docker logs "$NAMA_UJI" 2>&1 | tail -n 20 >&2
     return 1
 }
-
+	# jalankan satu stage, catat durasinya, hentikan pipeline kalau gagal
 stage() {
     local nama="$1" fn="$2" mulai durasi
     printf '\n==> [%s]\n' "$nama"
